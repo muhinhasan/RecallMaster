@@ -1,0 +1,39 @@
+name: Build RecallMaster APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'RecallMaster-Phone-Build.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: |
+          unzip -q RecallMaster-Phone-Build.zip -d extracted
+          echo "PROJECT_DIR=$GITHUB_WORKSPACE/extracted/RecallMaster/RecallMaster" >> $GITHUB_ENV
+
+      - name: Build APK
+        run: gradle --no-daemon assembleDebug
+        working-directory: extracted/RecallMaster/RecallMaster
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RecallMaster-debug-apk
+          path: extracted/RecallMaster/RecallMaster/app/build/outputs/apk/debug/app-debug.apk
